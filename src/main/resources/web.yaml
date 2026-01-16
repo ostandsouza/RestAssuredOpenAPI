@@ -1,0 +1,247 @@
+openapi: 3.0.1
+info:
+  title: Master data management service
+  description: Master data management service api
+  version: "1.0"
+x-amazon-apigateway-minimum-compression-size: 0
+x-amazon-apigateway-gateway-responses:
+  # Provide more detailed error message for bad request body errors. See doc: https://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-swagger-extensions-gateway-responses.html
+  DEFAULT_4XX:
+    responseParameters:
+      gatewayresponse.header.Access-Control-Allow-Origin: "'*'"
+  DEFAULT_5XX:
+    responseParameters:
+      gatewayresponse.header.Access-Control-Allow-Origin: "'*'"
+x-amazon-apigateway-integration:
+  responses:
+    '200':
+      statusCode: '200'
+      responseParameters:
+        method.response.header.Strict-Transport-Security: "'max-age=31536000'"
+    '201':
+      statusCode: '201'
+      responseParameters:
+        method.response.header.Strict-Transport-Security: "'max-age=31536000'"
+x-amazon-apigateway-request-validators:
+  basic:
+    validateRequestBody: true
+    validateRequestParameters: true
+  params-only:
+    validateRequestBody: false
+    validateRequestParameters: true
+  body-only:
+    validateRequestBody: true
+    validateRequestParameters: false
+x-amazon-apigateway-request-validator: basic
+paths:
+  "/import":
+    options:
+      summary: CORS support
+      description: |
+        Enable CORS by returning correct headers
+      tags:
+        - CORS
+      responses:
+        200:
+          description: Default response for CORS method
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+            Access-Control-Allow-Methods:
+              schema:
+                type: string
+            Access-Control-Allow-Headers:
+              schema:
+                type: string
+          content: {}
+      x-amazon-apigateway-integration:
+        type: mock
+        requestTemplates:
+          application/json: |
+            {
+              "statusCode" : 200
+            }
+        responses:
+          default:
+            statusCode: "200"
+            responseParameters:
+              method.response.header.Access-Control-Allow-Headers: '''Content-Type,X-Amz-Date,Authorization,X-Api-Key,user-token'''
+              method.response.header.Access-Control-Allow-Methods: '''*'''
+              method.response.header.Access-Control-Allow-Origin: '''*'''
+            responseTemplates:
+              application/json: |
+                {}
+    post:
+      operationId: Import data
+      security:
+        - APIGatewayAuthorizer: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/newImport"
+        required: true
+      parameters:
+        - name: "user-token"
+          in: header
+          required: true
+          minLength: 10
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 200 response
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+            Access-Control-Allow-Methods:
+              schema:
+                type: string
+            Access-Control-Allow-Headers:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/newImportResponse"
+      x-amazon-apigateway-integration:
+        uri: ${import_data_lambda_arn}
+        passthroughBehavior: "when_no_match"
+        httpMethod: "POST"
+        type: "aws_proxy"
+  "/list":
+    options:
+      summary: CORS support
+      description: |
+        Enable CORS by returning correct headers
+      tags:
+        - CORS
+      responses:
+        200:
+          description: Default response for CORS method
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+            Access-Control-Allow-Methods:
+              schema:
+                type: string
+            Access-Control-Allow-Headers:
+              schema:
+                type: string
+          content: {}
+      x-amazon-apigateway-integration:
+        type: mock
+        requestTemplates:
+          application/json: |
+            {
+              "statusCode" : 200
+            }
+        responses:
+          default:
+            statusCode: "200"
+            responseParameters:
+              method.response.header.Access-Control-Allow-Headers: '''Content-Type,X-Amz-Date,Authorization,X-Api-Key,user-token'''
+              method.response.header.Access-Control-Allow-Methods: '''*'''
+              method.response.header.Access-Control-Allow-Origin: '''*'''
+            responseTemplates:
+              application/json: |
+                {}
+    get:
+      operationId: List Master data
+      security:
+        - APIGatewayAuthorizer: []
+      parameters:
+        - name: "user-token"
+          in: header
+          required: true
+          minLength: 10
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 200 response
+          headers:
+            Access-Control-Allow-Origin:
+              schema:
+                type: string
+            Access-Control-Allow-Methods:
+              schema:
+                type: string
+            Access-Control-Allow-Headers:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/listMasterDataResponse"
+      x-amazon-apigateway-integration:
+        uri: ${list_data_lambda_arn}
+        passthroughBehavior: "when_no_match"
+        httpMethod: "POST"
+        type: "aws_proxy"
+
+x-amazon-apigateway-cors:
+  allowOrigins: ["*"]
+  allowHeaders: ["x-apigateway-header", "x-amz-date", "content-type","user-token"]
+  allowMethods: ["GET", "OPTIONS", "POST", "PUT"]
+components:
+  securitySchemes:
+    APIGatewayAuthorizer:
+      type: apiKey
+      name: Authorization
+      in: header
+      x-amazon-apigateway-authtype: CUSTOM
+      x-amazon-apigateway-authorizer:
+        type: ${authorizer_type}
+        authorizerCredentials: ${authorizer_invocation_role}
+        authorizerUri: ${authorizer_invocation_arn}
+        authorizerResultTtlInSeconds: ${authorizer_time_to_live}
+  schemas:
+    newImport:
+      type: object
+      properties:
+        data:
+          type: array
+        category:
+          type: string
+      required:
+        - data
+        - category
+    newImportResponse:
+      type: object
+      description: "return code and message object"
+      properties:
+        message:
+          type: string
+      required:
+        - message
+    listMasterDataResponse:
+      type: object
+      description: "return code and message object"
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+        pagination:
+          type: object
+          required:
+            - next
+            - prev
+            - limit
+            - offset
+            - count
+          properties:
+            next:
+              type: string
+            prev:
+              type: string
+            limit:
+              type: number
+            offset:
+              type: string
+            count:
+              type: number

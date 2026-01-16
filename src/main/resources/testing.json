@@ -1,0 +1,236 @@
+{
+  "authBaseUrl": "https://authentication-management.service.stage.cloud1.ws.continental-industry.com",
+  "apiBaseUrl": "https://master-data-management.service.{{env}}.contiplus.net",
+  "headers": {
+    "user-token": "{{token}}"
+  },
+  "/import": {
+    "dev2": {
+      "positive": [
+        {
+          "steps": [
+            {
+              "request": {
+                "verb": "get",
+                "path": "/list"
+              },
+              "queryParams": {
+                "limit": 1000,
+                "dataType": "AUTOMATION_TEST_TYPE"
+              },
+              "headers": {
+                "user-token": "{{token}}"
+              }
+            },
+            {
+              "request": {
+                "verb": "post",
+                "path": "/import",
+                "data": {
+                  "category": "AUTOMATION_TEST_TYPE",
+                  "data": [
+                    {
+                      "dataType" : "AUTOMATION_TEST_TYPE",
+                      "dataId": "{{dataId}}",
+                      "brandCode": "Test",
+                      "code": "AUTOMATION_TEST",
+                      "fingerWidth": 0,
+                      "marketCode": "EMEA",
+                      "name": "AUTOMATION_TEST",
+                      "plies": 2,
+                      "pullBack": 0,
+                      "spliceLength": 10,
+                      "spliceType": "Step",
+                      "isDeleted": true
+                    }
+                  ]
+                }
+              },
+              "headers": {
+                "user-token": "{{token}}"
+              }
+            }
+          ],
+          "request": {
+            "verb": "post",
+            "data": {
+              "category": "AUTOMATION_TEST_TYPE",
+              "data": [
+                {
+                  "dataType" : "AUTOMATION_TEST_TYPE",
+                  "brandCode": "Test",
+                  "code": "AUTOMATION_TEST",
+                  "fingerWidth": 0,
+                  "marketCode": "EMEA",
+                  "name": "AUTOMATION_TEST",
+                  "plies": 2,
+                  "pullBack": 0,
+                  "spliceLength": 10,
+                  "spliceType": "Step"
+                }
+              ]
+            }
+          },
+          "response": {
+            "statusCode": 201,
+            "data": {
+              "message": "success"
+            }
+          }
+        }
+      ],
+      "negative": [
+        {
+          "request": {
+            "verb": "post",
+            "data": {
+              "category": "AUTOMATION_TEST_TYPE",
+              "data": [
+                {
+                  "dataType" : "AUTOMATION_TEST_TYPE",
+                  "brandCode": "Test",
+                  "code": "AUTOMATION_TEST",
+                  "fingerWidth": 0,
+                  "marketCode": "EMEA",
+                  "name": "AUTOMATION_TEST",
+                  "plies": 2,
+                  "pullBack": 0,
+                  "spliceLength": 10,
+                  "spliceType": "Step"
+                }
+              ]
+            }
+          },
+          "headers": {
+            "user-token": "invalid_token"
+          },
+          "response": {
+            "statusCode": 401,
+            "data": {
+              "message": "Unauthorized"
+            }
+          }
+        },
+        {
+          "request": {
+            "verb": "post",
+            "data": {
+              "category": "AUTOMATION_TEST_TYPE",
+              "data": [
+                {
+                  "dataType" : "AUTOMATION_TEST_TYPE",
+                  "brandCode": "Test",
+                  "code": "AUTOMATION_TEST",
+                  "fingerWidth": 0,
+                  "marketCode": "EMEA",
+                  "name": "AUTOMATION_TEST",
+                  "plies": 2,
+                  "pullBack": 0,
+                  "spliceLength": 10,
+                  "spliceType": "Step"
+                }
+              ]
+            }
+          },
+          "headers": {
+            "user-token": " "
+          },
+          "response": {
+            "statusCode": 401,
+            "data": {
+              "message": "Unauthorized"
+            }
+          }
+        },
+        {
+          "request": {
+            "verb": "post",
+            "data": {
+              "category1": "AUTOMATION_TEST_TYPE",
+              "data1": [
+                {
+                  "dataType" : "AUTOMATION_TEST_TYPE",
+                  "brandCode": "Test",
+                  "code": "AUTOMATION_TEST",
+                  "fingerWidth": 0,
+                  "marketCode": "EMEA",
+                  "name": "AUTOMATION_TEST",
+                  "plies": 2,
+                  "pullBack": 0,
+                  "spliceLength": 10,
+                  "spliceType": "Step"
+                }
+              ]
+            }
+          },
+          "response": {
+            "statusCode": 400,
+            "data": {
+              "message": "Invalid request body"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "/list": {
+    "dev2": {
+      "positive": [
+        {
+          "request": {
+            "verb": "get"
+          },
+          "queryParams": {
+            "limit": 1000,
+            "dataType": "BELT_STANDARD"
+          },
+          "response": {
+            "statusCode": 200,
+            "data": {
+              "data": [
+                {
+                  "dataType": "BELT_STANDARD"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "request": {
+            "verb": "get"
+          },
+          "queryParams": {
+            "limit": 1000,
+            "dataType": "AUTOMATION_TEST_TYPE"
+          },
+          "response": {
+            "statusCode": 200,
+            "data": {
+              "data": [
+                {
+                  "dataType" : "AUTOMATION_TEST_TYPE"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "negative": [
+        {
+          "request": {
+            "verb": "get"
+          },
+          "headers": {
+            "user-token": "invalid_token"
+          },
+          "response": {
+            "statusCode": 401,
+            "data": {
+              "message": "Unauthorized"
+            }
+          }
+        }
+      ]
+    }
+  }
+}
