@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding ="UTF-8"?>
+
+
+<suite name="QAF Demo" verbose="0">
+	<listeners>
+		<listener class-name="com.cms.util.TestListener" />
+	</listeners>
+
+	<test name="Rest API Test" enabled="true">
+		<classes>
+			<class name="RestAssuredTestNGGenerator" />
+		</classes>
+	</test>
+
+</suite>

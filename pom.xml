@@ -15,7 +15,6 @@
     <testng.version>7.8.0</testng.version>
     <extentreports.version>4.0.9</extentreports.version>
     <jackson.version>2.15.2</jackson.version>
-    <snakeyaml.version>2.2</snakeyaml.version>
     <log4j.version>2.21.0</log4j.version>
   </properties>
 
@@ -64,13 +63,6 @@
       <groupId>com.fasterxml.jackson.dataformat</groupId>
       <artifactId>jackson-dataformat-yaml</artifactId>
       <version>${jackson.version}</version>
-    </dependency>
-
-    <!-- SnakeYAML -->
-    <dependency>
-      <groupId>org.yaml</groupId>
-      <artifactId>snakeyaml</artifactId>
-      <version>${snakeyaml.version}</version>
     </dependency>
 
     <!-- Log4j2 -->

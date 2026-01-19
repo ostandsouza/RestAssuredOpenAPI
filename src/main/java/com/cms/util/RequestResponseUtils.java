@@ -1,26 +1,32 @@
 package com.cms.util;
 
-import com.cms.generator.TestDataParserUtil;
-import com.fasterxml.jackson.core.JsonProcessingException;
+import com.cms.reporting.ExtentReportManager;
+import com.cms.validator.SwaggerSchemaValidator;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import io.restassured.response.Response;
-import com.networknt.schema.JsonSchema;
-import com.networknt.schema.JsonSchemaFactory;
-import com.networknt.schema.SpecVersion;
-import com.networknt.schema.ValidationMessage;
+import io.swagger.v3.oas.models.OpenAPI;
+import org.testng.Assert;
 
 public class RequestResponseUtils {
 
     public List<String[]> mismatches;
     private static final ObjectMapper objectMapper = new ObjectMapper();
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\{\\{(.*?)}}");
+
+    private static SwaggerSchemaValidator schemaValidator;
+
+    public static void init(OpenAPI openAPI) {
+        if (openAPI == null) {
+            throw new IllegalArgumentException("OpenAPI instance cannot be null");
+        }
+        schemaValidator = new SwaggerSchemaValidator(openAPI);
+    }
 
     /**
      * Replace placeholders in body, headers, or params.
@@ -98,117 +104,37 @@ public class RequestResponseUtils {
         return baseMap;
     }
 
-    public boolean validateResponseSchema(Map<String, Object> responseSchema,
-                                          String responseBody,
-                                          String scenarioType,
-                                          Map<String, Object> swagger) {
-        try {
-            ObjectMapper mapper = new ObjectMapper();
+    public static void validate(
+            Response response,
+            int expectedStatus,
+            Object expectedBody,
+            String path,
+            String method
+    ) {
 
-            String schemaJson = mapper.writeValueAsString(responseSchema);
-            JsonNode schemaNode = mapper.readTree(schemaJson);
-            JsonNode responseNode = mapper.readTree(responseBody);
+        // 1️Status
+        if(response.getStatusCode() == expectedStatus)
+            ExtentReportManager.pass("Status code matched: " + expectedStatus);
+        else  ExtentReportManager.fail(
+                "Expected " + expectedStatus + " but got " + response.getStatusCode()
+        );
+        response.then().statusCode(expectedStatus);
 
-            JsonSchemaFactory factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V7);
-            JsonSchema schema = factory.getSchema(schemaNode);
-
-            Set<ValidationMessage> validationResult = schema.validate(responseNode);
-
-            String apiName = swagger.get("info") != null
-                    ? ((Map<String, Object>) swagger.get("info")).get("title").toString()
-                    : "API";
-
-            if (validationResult.isEmpty()) {
-                ExtentReportManager.logPassDetails(
-                        apiName + " | " + scenarioType.toUpperCase() + " | Response schema validation PASSED");
-                return true;
-            } else {
-                ExtentReportManager.logFailureDetails(
-                        apiName + " | " + scenarioType.toUpperCase() + " | Response schema validation FAILED");
-
-                for (ValidationMessage msg : validationResult) {
-                    ExtentReportManager.logFailureDetails(msg.getMessage());
-                }
-                return false;
-            }
-        } catch (Exception e) {
-            ExtentReportManager.logFailureDetails(
-                    "Exception during " + scenarioType.toUpperCase() + " schema validation");
-            ExtentReportManager.logExceptionDetails(e);
-            return false;
+        // 2️Body validation
+        if (expectedBody != null) {
+            validateBody(expectedBody, "", response);
+            ExtentReportManager.pass("Response Body matches with expected result");
         }
-    }
 
-
-    /**
-     * Validates response against expected JSON schema
-     */
-    public boolean validateResponseSchema(Map<String, Object> schema, Response response) {
-        return validateJsonSchema(schema, response.getBody().asString());
-    }
-
-    public static boolean validateJsonSchema(Map<String, Object> schemaMap, String responseBody) {
-        try {
-            ObjectMapper mapper = new ObjectMapper();
-
-            String schemaJson = mapper.writeValueAsString(schemaMap);
-            JsonNode schemaNode = mapper.readTree(schemaJson);
-            JsonNode responseNode = mapper.readTree(responseBody);
-
-            JsonSchemaFactory factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V7);
-            JsonSchema schema = factory.getSchema(schemaNode);
-
-            Set<ValidationMessage> validationResult = schema.validate(responseNode);
-
-            if (validationResult.isEmpty()) {
-                ExtentReportManager.logPassDetails("JSON Schema validation passed");
-                return true;
-            } else {
-                ExtentReportManager.logFailureDetails("JSON Schema validation failed");
-                for (ValidationMessage msg : validationResult) {
-                    ExtentReportManager.logFailureDetails(msg.getMessage());
-                }
-                return false;
-            }
-        } catch (Exception e) {
-            ExtentReportManager.logFailureDetails("Exception during JSON Schema validation");
-            ExtentReportManager.logExceptionDetails(e);
-            return false;
+        // 3️Swagger schema validation
+        if (schemaValidator != null) {
+            schemaValidator.validate(
+                    path,
+                    method,
+                    expectedStatus,
+                    response
+            );
         }
-    }
-
-    public void validateSchema(Object schemaObj, String requestBodyContent, String context)
-            throws JsonProcessingException {
-        JsonNode schemaNode = objectMapper.valueToTree(schemaObj);
-        JsonSchemaFactory factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V4);
-        JsonNode requestJson = objectMapper.readTree(requestBodyContent);
-        JsonSchema jsonSchema = factory.getSchema(schemaNode);
-        Set<ValidationMessage> result = jsonSchema.validate(requestJson);
-        displayValidationResult(result, context);
-    }
-
-    private void displayValidationResult(Set<ValidationMessage> result, String context) {
-        if (result.isEmpty()) {
-            ExtentReportManager.logPassDetails(context + " - Schema validation successful");
-        } else {
-            for (ValidationMessage msg : result) {
-                ExtentReportManager.logFailureDetails(context + " - " + msg.getMessage());
-            }
-        }
-    }
-
-    public void compareResponse(String expectedJson, String actualJson) throws JsonProcessingException {
-        mismatches = new ArrayList<>();
-        if (expectedJson == null && actualJson == null) return;
-        if (expectedJson == null || actualJson == null) {
-            mismatches.add(new String[]{"root", expectedJson, actualJson});
-            logMismatches();
-            return;
-        }
-        JsonNode expectedNode = objectMapper.readTree(expectedJson);
-        JsonNode actualNode = objectMapper.readTree(actualJson);
-        compareJsonNodes(expectedNode, actualNode, "");
-        logMismatches();
     }
 
     private void compareJsonNodes(JsonNode expected, JsonNode actual, String parentPath) {
@@ -238,21 +164,30 @@ public class RequestResponseUtils {
         }
     }
 
-    private void logMismatches() {
-        if (mismatches != null && !mismatches.isEmpty()) {
-            StringBuilder sb = new StringBuilder("<table border='1' style='border-collapse:collapse; width:100%'>");
-            sb.append("<tr style='background-color:Moccasin'><th>Path</th><th>Expected</th><th>Actual</th></tr>");
-            for (String[] mismatch : mismatches) {
-                sb.append("<tr><td>").append(mismatch[0]).append("</td>")
-                        .append("<td>").append(mismatch[1]).append("</td>")
-                        .append("<td>").append(mismatch[2]).append("</td></tr>");
-            }
-            sb.append("</table>");
-            ExtentReportManager.logFailureDetails("Expected Response doesn't match Actual Response");
-            ExtentReportManager.logInfoDetails(sb.toString());
-        } else {
-            ExtentReportManager.logPassDetails("Expected Response matches Actual Response");
+    private static void validateBody(
+            Object expected,
+            String jsonPath,
+            Response response
+    ) {
+
+        if (expected instanceof Map<?, ?> map) {
+            map.forEach((k, v) ->
+                    validateBody(v, jsonPath + "." + k, response)
+            );
+            return;
         }
+
+        if (expected instanceof List<?> list) {
+            for (int i = 0; i < list.size(); i++) {
+                validateBody(list.get(i), jsonPath + "[" + i + "]", response);
+            }
+            return;
+        }
+        Object actual = response.jsonPath().get(jsonPath.startsWith(".")?jsonPath.substring(1):jsonPath);
+
+        Assert.assertNotNull(actual, "Value missing at path: " + jsonPath);
+        Assert.assertEquals(actual.toString(), expected.toString(),
+                "Mismatch at JSONPath: " + jsonPath);
     }
 
 }

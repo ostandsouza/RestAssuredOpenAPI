@@ -1,0 +1,354 @@
+{
+  "authBaseUrl": "https://{{env}}-identity.infinite-uptime.com",
+  "apiBaseUrl": "https://{{env}}-ipf.infinite-uptime.com/query",
+  "headers": {
+    "authorization": "{{token}}"
+  },
+  "/api/stoppage-reason-master": {
+    "sit": {
+      "positive": [
+        {
+          "steps": [
+            {
+              "request": {
+                "verb": "get",
+                "path": "https://{{env}}-api-idap.infinite-uptime.com/admin/isLoggedIn"
+              },
+              "extract": {
+                "scopeSelector.subOrganizations[0].id": "orgId",
+                "scopeSelector.subOrganizations[0].plants[0].id": "plantId"
+              }
+            }
+          ],
+          "request": {
+            "verb": "get"
+          },
+          "headers": {
+            "x-org-id": "{{orgId}}"
+          },
+          "queryParams": {
+            "plantId": "{{plantId}}"
+          },
+          "response": {
+            "statusCode": 200,
+            "data": [
+              {
+                "plantId": "{{plantId}}"
+              }
+            ]
+          }
+        }
+      ],
+      "negative": [
+        {
+          "description": "Invalid PlantID",
+          "request": {
+            "verb": "get"
+          },
+          "headers": {
+            "x-org-id": "{{orgId}}"
+          },
+          "queryParams": {
+            "plantId": "invalid"
+          },
+          "response": {
+            "statusCode": 400,
+            "data": {
+              "status": false,
+              "messages": [
+                {
+                  "message": "Request parameter type miss match"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "description": "Invalid OrgID",
+          "request": {
+            "verb": "get"
+          },
+          "headers": {
+            "x-org-id": "invalid"
+          },
+          "queryParams": {
+            "plantId": "{{plantId}}"
+          },
+          "response": {
+            "statusCode": 400,
+            "data": {
+              "status": false,
+              "messages": [
+                {
+                  "message": "X-Org-ID must be a numeric value"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "description": "Missing OrgID",
+          "request": {
+            "verb": "get"
+          },
+          "queryParams": {
+            "plantId": "{{plantId}}"
+          },
+          "response": {
+            "statusCode": 400,
+            "data": {
+              "status": false,
+              "messages": [
+                {
+                  "message": "Missing X-Org-ID header"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "description": "Missing plantID",
+          "request": {
+            "verb": "get"
+          },
+          "headers": {
+            "x-org-id": "{{orgId}}"
+          },
+          "response": {
+            "statusCode": 400,
+            "data": {
+              "status": false,
+              "messages": [
+                {
+                  "message": "Required request parameter 'plantId' for method parameter type Long is not present"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  },
+  "/api/kpis/aggregates": {
+    "sit": {
+      "positive": [
+        {
+          "steps": [
+            {
+              "request": {
+                "verb": "get",
+                "path": "https://{{env}}-api-idap.infinite-uptime.com/admin/isLoggedIn"
+              },
+              "extract": {
+                "scopeSelector.subOrganizations[0].id": "orgId",
+                "scopeSelector.subOrganizations[0].plants[0].id": "plantId"
+              }
+            },
+            {
+              "request": {
+                "verb": "post",
+                "path": "https://{{env}}-api-idap.infinite-uptime.com/admin/equipments/advanced-query",
+                "data": {
+                  "pageNumber": 0,
+                  "pageSize": 100,
+                  "plantId": "{{plantId}}",
+                  "includeDeactivated": false
+                }
+              },
+              "extract": {
+                "data.equipmentDetails.find { it.name == 'MERCERISER' }.id": "equipmentID_1",
+                "data.equipmentDetails.find { it.name == 'PTR' }.id": "equipmentID_2"
+              }
+            },
+            {
+              "request": {
+                "verb": "get",
+                "path": "https://{{env}}-ipf.infinite-uptime.com/web/api/kpi-implementation/equipment/{{equipmentID_1}}"
+              },
+              "headers": {
+                "x-org-id": "{{orgId}}"
+              },
+              "extract": {
+                "[0].id": "kpiId_1"
+              }
+            },
+            {
+              "request": {
+                "verb": "get",
+                "path": "https://{{env}}-ipf.infinite-uptime.com/web/api/kpi-implementation/equipment/{{equipmentID_2}}"
+              },
+              "headers": {
+                "x-org-id": "{{orgId}}"
+              },
+              "extract": {
+                "[0].id": "kpiId_2"
+              }
+            }
+          ],
+          "request": {
+            "verb": "post",
+            "data": {
+              "dateRange": {
+                "startTs": "2026-01-19T06:26:00.613Z",
+                "endTs": "2026-01-18T06:26:00.613Z"
+              },
+              "equipments": [
+                {
+                  "id": "{{equipmentID_1}}",
+                  "kpiParamDefIds": [
+                    "{{kpiId_1}}"
+                  ]
+                },
+                {
+                  "id": "{{equipmentID_2}}",
+                  "kpiParamDefIds": [
+                    "{{kpiId_2}}"
+                  ]
+                }
+              ]
+            }
+          },
+          "headers": {
+            "x-org-id": "{{orgId}}"
+          },
+          "response": {
+            "statusCode": 200,
+            "data":
+              {
+                "equipments": [{
+                  "id": "{{equipmentID_1}}",
+                  "kpis": [
+                    {
+                      "kpiDefParamId": "{{kpiId_1}}"
+                    }
+                  ]
+                },
+                  {
+                    "id": "{{equipmentID_2}}",
+                    "kpis": [
+                      {
+                        "kpiDefParamId": "{{kpiId_2}}"
+                      }
+                    ]
+                  }
+                ]
+              }
+          }
+        }
+      ],
+      "negative": [
+        {
+          "description": "Invalid OrgID",
+          "request": {
+            "verb": "post",
+            "data": {
+              "dateRange": {
+                "startTs": "2026-01-19T06:26:00.613Z",
+                "endTs": "2026-01-18T06:26:00.613Z"
+              },
+              "equipments": [
+                {
+                  "id": "{{equipmentID_1}}",
+                  "kpiParamDefIds": [
+                    "{{kpiId_1}}"
+                  ]
+                },
+                {
+                  "id": "{{equipmentID_2}}",
+                  "kpiParamDefIds": [
+                    "{{kpiId_2}}"
+                  ]
+                }
+              ]
+            }
+          },
+          "headers": {
+            "x-org-id": "invalid"
+          },
+          "response": {
+            "statusCode": 400,
+            "data": {
+              "status": false,
+              "messages": [
+                {
+                  "message": "X-Org-ID must be a numeric value"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "description": "Missing OrgID",
+          "request": {
+            "verb": "post",
+            "data": {
+              "dateRange": {
+                "startTs": "2026-01-19T06:26:00.613Z",
+                "endTs": "2026-01-18T06:26:00.613Z"
+              },
+              "equipments": [
+                {
+                  "id": "{{equipmentID_1}}",
+                  "kpiParamDefIds": [
+                    "{{kpiId_1}}"
+                  ]
+                },
+                {
+                  "id": "{{equipmentID_2}}",
+                  "kpiParamDefIds": [
+                    "{{kpiId_2}}"
+                  ]
+                }
+              ]
+            }
+          },
+          "response": {
+            "statusCode": 400,
+            "data": {
+              "status": false,
+              "messages": [
+                {
+                  "message": "Missing X-Org-ID header"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "description": "Invalid Body",
+          "request": {
+            "verb": "post",
+            "data": {
+              "dateRange": {
+                "startTs": "2026-01-18T06:26:00.613Z",
+                "endTs": "2026-01-19T06:26:00.613Z"
+              },
+              "equipments": [
+                {
+                  "id": "invalid",
+                  "kpiParamDefIds": [
+                    "{{kpiId_1}}"
+                  ]
+                }
+              ]
+            }
+          },
+          "headers": {
+            "x-org-id": "{{orgId}}"
+          },
+          "response": {
+            "statusCode": 400,
+            "data": {
+              "status": false,
+              "messages": [
+                {
+                  "message": "Provide valid request body"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

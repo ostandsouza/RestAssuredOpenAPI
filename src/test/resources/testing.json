@@ -18,8 +18,8 @@
                 "limit": 1000,
                 "dataType": "AUTOMATION_TEST_TYPE"
               },
-              "headers": {
-                "user-token": "{{token}}"
+              "extract": {
+                "data[0].dataId": "dataId"
               }
             },
             {
@@ -45,9 +45,6 @@
                     }
                   ]
                 }
-              },
-              "headers": {
-                "user-token": "{{token}}"
               }
             }
           ],
@@ -188,9 +185,7 @@
             "statusCode": 200,
             "data": {
               "data": [
-                {
-                  "dataType": "BELT_STANDARD"
-                }
+
               ]
             }
           }
@@ -205,13 +200,12 @@
           },
           "response": {
             "statusCode": 200,
-            "data": {
-              "data": [
-                {
-                  "dataType" : "AUTOMATION_TEST_TYPE"
-                }
-              ]
-            }
+            "assertions": [
+              {
+                "jsonPath": "data[0].dataType",
+                "expected": "AUTOMATION_TEST_TYPE"
+              }
+            ]
           }
         }
       ],

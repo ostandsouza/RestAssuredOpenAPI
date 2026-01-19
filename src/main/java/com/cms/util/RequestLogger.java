@@ -1,7 +1,8 @@
 package com.cms.util;
 
+import com.cms.reporting.ExtentReportManager;
 import io.restassured.http.Header;
-import java.util.List;
+
 import java.util.Map;
 
 public class RequestLogger {
@@ -18,6 +19,8 @@ public class RequestLogger {
 
         ExtentReportManager.logInfoDetails("Base URL: " + baseUrl);
         ExtentReportManager.logInfoDetails("Endpoint: " + path);
+        ExtentReportManager.logInfoDetails("Headers: " + headers);
+        ExtentReportManager.logInfoDetails("Query Params: " + queryParams);
 
         logHeaders(headers);
         logQueryParams(queryParams);

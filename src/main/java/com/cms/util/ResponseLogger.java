@@ -1,5 +1,6 @@
 package com.cms.util;
 
+import com.cms.reporting.ExtentReportManager;
 import io.restassured.response.Response;
 
 public class ResponseLogger {

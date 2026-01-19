@@ -9,7 +9,7 @@ import java.util.*;
 
 public class MaskingService {
     private final List<String> sensitiveKeys = Arrays.asList(
-            "token", "id", "bucket", "url", "key", "next", "prev", "offset", "client", "secret"
+            "token", "client", "secret"
     );
 
     public List<Header> maskHeaders(List<Header> headers) {
